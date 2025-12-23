@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>타이밍 맞추기 게임</title>
+<style>
+    body {
+        margin: 0;
+        background: black;
+        overflow: hidden;
+    }
+    canvas {
+        display: block;
+    }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// 목표 원
+const target = {
+    x: canvas.width / 2,
+    y: canvas.height / 2,
+    r: 45
+};
+
+let ball;
+let running;
+let success;
+let failed;
+let particles = [];
+
+// 게임 초기화
+function resetGame() {
+    ball = {
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 15,
+        vx: (Math.random() > 0.5 ? 1 : -1) * (6 + Math.random() * 3),
+        vy: (Math.random() > 0.5 ? 1 : -1) * (6 + Math.random() * 3)
+    };
+
+    running = true;
+    success = false;
+    failed = false;
+    particles = [];
+}
+
+// 폭죽
+function firework() {
+    for (let i = 0; i < 80; i++) {
+        particles.push({
+            x: target.x,
+            y: target.y,
+            vx: (Math.random() - 0.5) * 7,
+            vy: (Math.random() - 0.5) * 7,
+            life: 60
+        });
+    }
+}
+
+function update() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 목표 원 (속 빈 링)
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, target.r, 0, Math.PI * 2);
+    ctx.strokeStyle = "red";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 공 이동
+    if (running) {
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+
+        if (ball.x < ball.r || ball.x > canvas.width - ball.r) ball.vx *= -1;
+        if (ball.y < ball.r || ball.y > canvas.height - ball.r) ball.vy *= -1;
+    }
+
+    // 공
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+    ctx.fillStyle = "white";
+    ctx.fill();
+
+    // 판정
+    const dx = ball.x - target.x;
+    const dy = ball.y - target.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    if (!running && !success && !failed) {
+        if (dist + ball.r < target.r) {
+            success = true;
+            firework();
+        } else {
+            failed = true;
+        }
+    }
+
+    // 폭죽
+    particles.forEach((p, i) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = "yellow";
+        ctx.fill();
+
+        if (p.life <= 0) particles.splice(i, 1);
+    });
+
+    // 실패 X
+    if (failed) {
+        ctx.strokeStyle = "red";
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(target.x - 40, target.y - 40);
+        ctx.lineTo(target.x + 40, target.y + 40);
+        ctx.moveTo(target.x + 40, target.y - 40);
+        ctx.lineTo(target.x - 40, target.y + 40);
+        ctx.stroke();
+    }
+
+    requestAnimationFrame(update);
+}
+
+// 스페이스 키 처리
+window.addEventListener("keydown", e => {
+    if (e.code !== "Space") return;
+
+    if (running) {
+        // 진행 중 → 멈춤
+        running = false;
+    } else if (success || failed) {
+        // 끝난 후 → 재시작
+        resetGame();
+    }
+});
+
+// 시작
+resetGame();
+update();
+</script>
+</body>
+</html>
